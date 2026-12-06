@@ -1,0 +1,61 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10241c">
+<title>Wildbloom Garden</title>
+<link rel="stylesheet" href="garden.css">
+<script src="three.js" defer></script>
+<script src="cherry-blossoms.js" defer></script>
+<script src="garden-audio.js" defer></script>
+<script src="garden-wildlife.js" defer></script>
+<script src="garden.js" defer></script>
+</head>
+<body>
+<main>
+<canvas id="garden" tabindex="0" aria-label="Interactive view of Wildbloom Garden"></canvas>
+<header>
+<div class="brand"><span class="mark" aria-hidden="true">✿</span><span>WILDBLOOM<small>BOTANICAL GARDEN</small></span></div>
+<div class="view-buttons"><button id="view-mode" type="button" aria-pressed="false">Third person</button><button id="reset" type="button">Reset view</button><button id="sound" type="button" aria-pressed="false">Sound off</button></div>
+</header>
+<section class="intro" id="intro">
+<p class="label">THE CHERRY WALK</p>
+<h1>Wildbloom<br><em>Garden</em></h1>
+<p>Follow the paths through spring blooms and under the cherry trees. Wade into the pond.</p>
+<button id="enter" type="button">Enter garden</button>
+</section>
+<button id="settings-toggle" type="button" aria-expanded="false" aria-controls="garden-settings">Settings</button>
+<section class="daylight" id="garden-settings" aria-label="Time and sound controls">
+<label for="time">Time of day</label><output id="clock" for="time">16:20</output>
+<input id="time" type="range" min="0" max="1439" value="980" aria-label="Time of day">
+<div><button type="button" data-time="360">Dawn</button><button type="button" data-time="780">Day</button><button type="button" data-time="1260">Night</button></div>
+<label for="volume" class="volume-label">Volume</label><output id="volume-value" for="volume">85%</output>
+<input id="volume" type="range" min="0" max="100" value="85" aria-label="Garden sound volume">
+</section>
+<p id="error" role="status" hidden></p>
+<div class="garden-actions">
+<button id="bench-action" class="bench-action" type="button" hidden>Sit on bench</button>
+<button id="flower-action" class="bench-action" type="button" hidden><kbd>F</kbd> Pick flower</button>
+</div>
+<p id="flower-status" class="flower-status" role="status"></p>
+<div class="compass" aria-label="Compass"><span id="heading">N</span><span id="needle">◆</span></div>
+<footer>
+<div class="controls"><span><kbd>↑</kbd> <kbd>↓</kbd> Walk</span><span><kbd>←</kbd> <kbd>→</kbd> Turn</span><span><kbd>Space</kbd> Jump</span><span><kbd>V</kbd> View</span><span>Drag to look</span></div>
+<div class="touch" role="group" aria-label="Touch movement controls">
+  <div class="direction-pad" role="group" aria-label="Walk and turn">
+    <button class="touch-forward" type="button" data-key="ArrowUp" aria-label="Walk forward">&#8593;</button>
+    <button class="touch-left" type="button" data-key="ArrowLeft" aria-label="Turn left">&#8592;</button>
+    <button class="touch-back" type="button" data-key="ArrowDown" aria-label="Walk backward">&#8595;</button>
+    <button class="touch-right" type="button" data-key="ArrowRight" aria-label="Turn right">&#8594;</button>
+  </div>
+  <div class="touch-other">
+    <span>Swipe to look</span>
+    <button type="button" data-key="Space">Jump</button>
+  </div>
+</div>
+</footer>
+</main>
+</body>
+</html>
+
