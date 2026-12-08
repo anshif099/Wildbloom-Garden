@@ -54569,6 +54569,6 @@ if ( typeof window !== 'undefined' ) {
 
 }
 
-return { MeshBasicMaterial, Matrix4, Plane, TextureLoader, Vector4, WebGLRenderTarget, BoxGeometry, ACESFilmicToneMapping, BackSide, BufferGeometry, CanvasTexture, CatmullRomCurve3, CircleGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, Float32BufferAttribute, FogExp2, Group, HemisphereLight, IcosahedronGeometry, InstancedMesh, MathUtils, Mesh, MeshStandardMaterial, Object3D, PCFSoftShadowMap, PerspectiveCamera, PlaneGeometry, Points, PointsMaterial, RepeatWrapping, SRGBColorSpace, Scene, ShaderMaterial, SphereGeometry, TubeGeometry, Vector3, WebGLRenderer };
+return { Bone, SplineCurve, Vector2, MeshBasicMaterial, Matrix4, Plane, TextureLoader, Vector4, WebGLRenderTarget, BoxGeometry, ACESFilmicToneMapping, BackSide, BufferGeometry, CanvasTexture, CatmullRomCurve3, CircleGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, Float32BufferAttribute, FogExp2, Group, HemisphereLight, IcosahedronGeometry, InstancedMesh, MathUtils, Mesh, MeshStandardMaterial, Object3D, PCFSoftShadowMap, PerspectiveCamera, PlaneGeometry, Points, PointsMaterial, RepeatWrapping, SRGBColorSpace, Scene, ShaderMaterial, SphereGeometry, TubeGeometry, Vector3, WebGLRenderer };
 })();
 

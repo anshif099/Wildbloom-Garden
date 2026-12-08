@@ -26,8 +26,8 @@ view.rotation.order = "YXZ";
 const obstacles = [];
 const benches = [];
 let seated = null;
-let thirdPerson = false;
-let orbitYaw = 0;
+let thirdPerson = true;
+let orbitYaw = start.yaw;
 let orbitTilt = .25;
 const pond = { x:7, z:2.4, rx:4.46, rz:3.41, level:-.10 };
 const pondRadius=(x,z)=>Math.hypot((x-pond.x)/pond.rx,(z-pond.z)/pond.rz);
@@ -566,71 +566,12 @@ function bench(x,z,bearing) {
 bench(6.9,-2.42,.02);
 bench(-5.7,7.72,Math.PI);
 bench(8.1,7.48,Math.PI);
-const character=new T.Group();
+const {root:character,torso,head,hairTail,skirts,limbs,flowerGrip,eyes,wings}=window.createAngelAvatar(T);
 world.add(character);
-character.visible=false;
-const skin=material("#b67b59",{roughness:.83});
-const hair=material("#30251f",{roughness:.94});
-const jacket=material("#526d58",{roughness:.92});
-const seams=material("#a09374",{roughness:.84});
-const denim=material("#34465d",{roughness:.98});
-const shoe=material("#694636",{roughness:.86});
-const sole=material("#d3c0a1",{roughness:.93});
-const bag=material("#a77644",{roughness:.87});
-const eyeMat=material("#2b211e",{roughness:.58});
-const shape=new T.SphereGeometry(1,20,14);
-function body(parent,mat,x,y,z,sx,sy,sz) {
-  const part=mesh(shape,mat,parent);
-  part.position.set(x,y,z);
-  part.scale.set(sx,sy,sz);
-  part.castShadow=true;
-  return part;
-}
-function joint(parent,x,y,z) {
-  const part=new T.Group();
-  part.position.set(x,y,z);
-  parent.add(part);
-  return part;
-}
-const torso=joint(character,0,.86,0);
-body(torso,denim,0,-.015,0,.209,.13,.122);
-body(torso,jacket,0,.245,0,.237,.31,.142);
-body(torso,seams,0,.248,-.137,.013,.24,.009);
-body(torso,jacket,0,.46,.02,.132,.103,.127);
-body(torso,skin,0,.501,0,.066,.095,.064);
-body(torso,skin,0,.657,-.012,.118,.15,.106);
-body(torso,hair,0,.735,.006,.126,.093,.112);
-body(torso,hair,0,.66,.071,.12,.117,.053);
-body(torso,skin,0,.655,-.116,.023,.027,.026);
-for(const side of [-1,1]) {
-  body(torso,skin,side*.113,.651,-.002,.024,.033,.021);
-  body(torso,eyeMat,side*.042,.678,-.109,.012,.009,.006);
-  body(torso,bag,side*.123,.30,-.107,.025,.16,.024);
-}
-body(torso,bag,0,.258,.164,.167,.196,.081);
-body(torso,seams,0,.32,.219,.145,.085,.041);
-body(torso,bag,0,.109,.182,.133,.072,.062);
-const limbs=[];
-let flowerGrip;
-for(const side of [-1,1]) {
-  const hip=joint(character,side*.108,.855,0);
-  body(hip,denim,0,-.18,0,.098,.233,.094);
-  const knee=joint(hip,0,-.40,0);
-  body(knee,denim,0,-.168,0,.077,.207,.075);
-  body(knee,shoe,0,-.354,-.040,.078,.06,.138);
-  body(knee,sole,0,-.391,-.04,.081,.024,.138);
-  const arm=joint(torso,side*.207,.399,0);
-  arm.rotation.z=side*.14;
-  body(arm,jacket,0,-.103,0,.075,.157,.073);
-  const elbow=joint(arm,0,-.231,0);
-  body(elbow,jacket,0,-.086,0,.054,.128,.056);
-  body(elbow,skin,0,-.19,0,.046,.066,.040);
-  if(side===1) flowerGrip=joint(elbow,0,-.193,-.012);
-  limbs.push({side,hip,knee,arm,elbow});
-}
+character.visible=thirdPerson;
 const downAxis=new T.Vector3(0,-1,0);
 const gripWorld=new T.Vector3();
-let stride=0;
+let stride=0, gait=0, run=0, turnLean=0, visualYaw=-start.yaw;
 function reachForFlower(arm,elbow,amount,action) {
   if(amount<=0) return;
   const aim=torso.worldToLocal(new T.Vector3(action.x,action.gripY,-action.z)).sub(arm.position);
@@ -646,22 +587,53 @@ function reachForFlower(arm,elbow,amount,action) {
   arm.quaternion.slerp(shoulderTurn,amount);
   elbow.quaternion.slerp(elbowTurn,amount);
 }
-function poseCharacter(distance,walk,action) {
-  stride+=distance*8;
-  const gait=Math.min(1,distance*31);
+function poseCharacter(distance,walk,action,dt,seconds,turn) {
+  const pace=dt>0 ? distance/dt : 0;
+  const blend=1-Math.exp(-11*dt);
+  gait+=((seated?0:T.MathUtils.smoothstep(pace,.08,2.1))-gait)*blend;
+  run+=((action||seated?0:T.MathUtils.smoothstep(pace,1.75,3.4))-run)*blend;
+  turnLean+=(turn-turnLean)*blend;
+  stride=(stride+distance*T.MathUtils.lerp(9.5,5.8,run))%TAU;
   const airborne=!seated && player.feet>bedHeight(player.x,player.z)+.12;
   const reach=action ? T.MathUtils.smoothstep(action.progress,.12,.49)*(1-T.MathUtils.smoothstep(action.progress,.60,1)) : 0;
   const crouch=reach*(action?.gripY<.43?1:.78);
   character.position.set(player.x,seated?-.305:player.feet,-player.z);
-  character.rotation.y=seated?seated.bearing+Math.PI:-player.yaw;
+  const targetYaw=seated?seated.bearing+Math.PI:-player.yaw;
+  const yawDelta=targetYaw-visualYaw;
+  visualYaw=action || seated ? targetYaw : visualYaw+
+    Math.atan2(Math.sin(yawDelta),Math.cos(yawDelta))*(1-Math.exp(-19*dt));
+  character.rotation.y=visualYaw;
   character.visible=thirdPerson;
-  torso.position.y=.86-crouch*.53;
+  if(!thirdPerson) return;
+  const breath=Math.sin(seconds*2.35);
+  torso.position.y=.86-crouch*.53+breath*.004;
   torso.position.z=crouch*.095;
-  torso.rotation.x=seated?.06:-gait*.06-reach*.94;
-  for(const {side,hip,knee,arm,elbow} of limbs) {
+  torso.rotation.set(seated?.06:-gait*.065-run*.095-reach*.94,0,turnLean*.032*(1-reach));
+  head.rotation.set(.022*breath+reach*.23,.16*turnLean+.045*Math.sin(seconds*.81)*(1-gait),-.024*turnLean);
+  const blinkTime=(seconds+.33*Math.sin(seconds*.57))%4.45;
+  const blink=Math.min(T.MathUtils.smoothstep(blinkTime,0,.08),1-T.MathUtils.smoothstep(blinkTime,.09,.18));
+  for(const eye of eyes) eye.scale.y=1-.93*blink;
+  hairTail.rotation.set(-.045*breath-.09*run+.050*gait*Math.sin(stride-.55)-reach*.17,0,
+    -.080*turnLean+.046*gait*Math.sin(stride-.4));
+  for(const [i,layer] of skirts.entries()) {
+    const sway=Math.sin(stride-i*.27);
+    layer.rotation.set(
+      -.035*gait*sway-.088*run+reach*(.19+i*.024)+(seated?.68-i*.028:0),
+      .020*Math.sin(seconds*1.7+i*.3)+.048*gait*sway,
+      .009*breath+.039*gait*sway-.046*turnLean
+    );
+  }
+  for(const {side,hinge} of wings) {
+    const flutter=.023*Math.sin(seconds*9)*Math.pow(Math.max(0,Math.sin(seconds*1.41)),12);
+    hinge.rotation.set(.028*breath-.09*run+reach*.24,
+      side*(-.37+.20*run+.033*gait*Math.sin(stride)+flutter),
+      side*(-.13+.18*run+.019*breath-.062*reach));
+  }
+  for(const {side,hip,knee,ankle,arm,elbow} of limbs) {
     const swing=Math.sin(stride)*side*gait*(walk<0?-1:1);
-    hip.rotation.x=seated?1.44:airborne?.30*side:swing*.54;
-    knee.rotation.x=seated?-1.44:airborne?-.56:-Math.max(0,-swing)*.62;
+    hip.rotation.x=seated?1.44:airborne?.30*side:swing*(.48+.24*run);
+    knee.rotation.x=seated?-1.44:airborne?-.56:-Math.max(0,-swing)*(.66+.51*run);
+    ankle.rotation.x=-(hip.rotation.x+knee.rotation.x)*.58;
     arm.rotation.x=seated?.35:-swing*.48;
     elbow.rotation.set(seated?.78:.20+Math.max(0,swing)*.32,0,0);
     arm.rotation.set(arm.rotation.x,0,side*.14);
@@ -988,6 +960,7 @@ document.querySelector("#reset").addEventListener("click", () => {
   flowerAnimation=null;
   Object.assign(player,start,{vx:0,vz:0,vy:0,feet:0});
   orbitYaw=player.yaw;
+  visualYaw=-player.yaw;
   orbitTilt=.25;
   jumpRequested=false;
   updateBenchAction();
@@ -1120,7 +1093,7 @@ function frame(now) {
   step+=distance*9;
   const action=advanceFlowerAnimation(dt);
   const approachDistance=action ? Math.hypot(player.x-oldX,player.z-oldZ) : distance;
-  poseCharacter(approachDistance,walk,action);
+  poseCharacter(approachDistance,walk,action,dt,seconds,turn);
   updateBenchAction();
   updateFlowerAction();
   if(thirdPerson) {
